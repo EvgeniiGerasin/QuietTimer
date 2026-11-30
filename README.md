@@ -19,7 +19,7 @@ A minimalist Pomodoro timer built with plain HTML, CSS, and JavaScript. Black ba
 |---|---|
 | `Enter` in the input | Start a session |
 | `Space` on the Timer screen | Pause / resume |
-| `R` / `r` on the Timer screen | Reset the timer |
+| `R` / `r` on the Timer screen | Reset to the full duration (paused) |
 | `Esc` | Return to Setup |
 
 `Space` is not intercepted while focus is in the input or on the Setup screen.
@@ -100,9 +100,9 @@ After deployment the app is available at the assigned Vercel URL; the service wo
 
 - The countdown is not decremented by an interval: every 200 ms it computes `remaining = endAt - Date.now()`.
 - Pausing stores `remainingMs`; resuming recalculates `endAt = Date.now() + remainingMs`.
-- Reset restores the current session duration and resumes the countdown.
+- Reset restores the current session duration and pauses the countdown (the toggle reads `Start`).
 - When returning to the tab (`visibilitychange → visible`), time is synced from `endAt`, so the timer does not "freeze" in the background.
-- Session state is intentionally **not persisted** across reloads.
+- The session is persisted in `localStorage`: a reload or an OS-killed tab restores the running timer, and if the deadline has already passed the session is marked complete once and counted in the stats.
 - While running, the tab title shows the remaining time, e.g. `24:59 · Quiet Timer`; after completion it returns to `Quiet Timer`.
 - Each character of the large timer is rendered in a fixed-width cell, so the digit `7` (which has a different width in Segoe UI Semibold) does not shift the block.
 
@@ -112,7 +112,7 @@ Three sine tones `660 → 660 → 880 Hz`, ~220 ms each with 250 ms gaps, a 20 m
 
 ## Wake Lock
 
-The Screen Wake Lock API is used when available: requested on start/resume, released on pause, reset to Setup, and completion. When returning to a visible tab while running, the request is repeated. Without the API the app works without it.
+The Screen Wake Lock API is used when available: requested on start/resume, released on pause, reset, return to Setup, and completion. When returning to a visible tab while running, the request is repeated. Without the API the app works without it.
 
 ## localStorage
 
@@ -122,6 +122,7 @@ The Screen Wake Lock API is used when available: requested on start/resume, rele
 | `quiet-timer:last-break` | Last selected break duration (5/10/15 minutes) |
 | `quiet-timer:digit-opacity` | Last selected opacity of the large digits (20–100%) |
 | `quiet-timer:stats` | Optional counter of completed sessions and minutes today |
+| `quiet-timer:session` | Active session (`endAt`, remaining time, running flag) for restoring after a reload |
 
 All keys are local and never sent anywhere. If storage is unavailable (private mode, browser restrictions), the app keeps working.
 
@@ -140,9 +141,9 @@ Uses `clamp()`, `min()`, `dvh`, flex `gap`, Web Audio, localStorage, and service
 - **Wake Lock** is not supported by all browsers (Safari 16.4+, Chrome/Edge on Android/desktop, Firefox with limitations) and requires HTTPS and a visible tab. Without the API the screen may turn off according to system settings.
 - **Background tab:** browsers throttle timers; the countdown stays accurate thanks to `endAt`, but sound and the transition to Done may be delayed until the tab is focused again.
 - **System clock:** calculations rely on `Date.now()`. Changing the system time changes the timer.
-- **PWA offline:** the app opens offline after the first successful visit (the service worker caches the shell). The service worker updates in the background; a reload may be required after an update.
+- **PWA offline:** the app opens offline after the first successful visit (the service worker caches the shell). Navigation is network-first, so a new deploy is visible on the next load; offline the cached shell is used.
 - **`file://`:** service worker and PWA installation are unavailable; everything else works.
-- **Sessions are not restored** after closing/reloading the tab — this is intentional.
+- **Restoring a session** after a reload does not replay the completion sound, because audio requires a user gesture; the Done screen and stats are restored.
 - **The session counter** is optional, counted locally, and includes completed breaks.
 
 ## Self-check
@@ -151,14 +152,17 @@ Verified in Chromium (Playwright) and WebKit (the Safari engine) with no console
 
 - start screen, autofocus and field selection, value 25 / last saved;
 - presets do not start the timer;
-- starting a 30-minute session, countdown, pause/resume via `Space`, reset via `R`, exit via `Esc`;
+- starting a 30-minute session, countdown, pause/resume via `Space`, reset via `R` (pauses at the full duration), exit via `Esc`;
+- reset leaves the timer paused at full duration with the toggle reading `Start`;
+- reload during a running session restores the countdown; reload after the deadline shows Done once and records the session;
 - input normalization: empty → 25, `0` → 1, `300` → 180, decimal rounding;
 - completion: `00:00`, Done screen, `document.title` reset, three tones `660/660/880`, stats recorded;
 - Done buttons: repeat session, 5/10/15 minute break, change time;
 - digit opacity slider: live preview, 20–100%, persisted across reloads;
+- keyboard hint hidden on touch devices;
 - time sync on `visibilitychange`;
 - Wake Lock: request and release (via an API stub);
-- service worker active, offline reload works, manifest valid (Chrome CDP: 0 errors);
+- service worker active, offline reload works, navigation is network-first, manifest valid (Chrome CDP: 0 errors);
 - no scrolling or overflow at 320×568, 390×844, 844×390, 1280×720, 1440×900;
 - opening via `file://` without console errors.
 

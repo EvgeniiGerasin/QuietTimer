@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,6 +7,17 @@
   <meta name="description" content="A minimalist Pomodoro timer: black background, white digits, no accounts or network.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
+  <script>document.documentElement.classList.remove('no-js');</script>
+
+  <link rel="canonical" href="https://quiettimer.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://quiettimer.vercel.app/">
+  <meta property="og:title" content="Quiet Timer">
+  <meta property="og:description" content="A minimalist Pomodoro timer: black background, white digits, no accounts or network.">
+  <meta property="og:image" content="https://quiettimer.vercel.app/icons/icon-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta name="twitter:card" content="summary">
 
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -21,7 +32,13 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+  <noscript>
+    <p class="noscript">Quiet Timer needs JavaScript to run.</p>
+  </noscript>
+
   <main class="app">
+    <p id="a11y-status" class="sr-only" role="status" aria-live="polite"></p>
+
     <section id="screen-setup" class="screen" aria-label="Timer setup">
       <form id="setup-form" class="setup" novalidate>
         <label class="eyebrow" for="minutes">How many minutes?</label>

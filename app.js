@@ -6,6 +6,7 @@
   const LAST_BREAK_KEY = 'quiet-timer:last-break';
   const OPACITY_KEY = 'quiet-timer:digit-opacity';
   const STATS_KEY = 'quiet-timer:stats';
+  const SESSION_KEY = 'quiet-timer:session';
   const DEFAULT_MIN = 25;
   const MIN_MIN = 1;
   const MAX_MIN = 180;
@@ -25,6 +26,7 @@
     opacity: document.getElementById('digit-opacity'),
     opacityValue: document.getElementById('digit-opacity-value'),
     stats: document.getElementById('stats'),
+    status: document.getElementById('a11y-status'),
     display: document.getElementById('timer-display'),
     toggle: document.getElementById('toggle-btn'),
     reset: document.getElementById('reset-btn'),
@@ -88,6 +90,19 @@
     }
   }
 
+  function storageRemove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (_) {
+      /* Storage may be unavailable (private mode, file://). */
+    }
+  }
+
+  function announce(message) {
+    if (!els.status) return;
+    els.status.textContent = message;
+  }
+
   function readLastMinutes() {
     const raw = storageGet(LAST_MIN_KEY);
     if (raw === null || raw.trim() === '') {
@@ -131,6 +146,96 @@
       const active = Number(button.dataset.break) === minutes;
       button.setAttribute('aria-pressed', String(active));
     }
+  }
+
+  /* ---------- Session persistence ---------- */
+
+  function saveSession() {
+    if (currentScreen !== 'timer' || state.totalMs <= 0) return;
+
+    storageSet(
+      SESSION_KEY,
+      JSON.stringify({
+        totalMs: state.totalMs,
+        remainingMs: state.remainingMs,
+        endAt: state.endAt,
+        running: state.running,
+      })
+    );
+  }
+
+  function clearSession() {
+    storageRemove(SESSION_KEY);
+  }
+
+  function restoreSession() {
+    const raw = storageGet(SESSION_KEY);
+    if (!raw) return false;
+
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (_) {
+      clearSession();
+      return false;
+    }
+
+    const totalMs = Number(data && data.totalMs);
+    const endAt = Number(data && data.endAt);
+    const savedRemaining = Number(data && data.remainingMs);
+
+    if (!Number.isFinite(totalMs) || totalMs <= 0) {
+      clearSession();
+      return false;
+    }
+
+    if (data.running) {
+      if (!Number.isFinite(endAt)) {
+        clearSession();
+        return false;
+      }
+
+      /* A system clock change may push the deadline outside the session. */
+      const left = Math.min(endAt - Date.now(), totalMs);
+
+      state.totalMs = totalMs;
+
+      if (left <= 0) {
+        state.remainingMs = 0;
+        state.endAt = 0;
+        state.running = false;
+        recordStats(totalMs);
+        renderTime();
+        showScreen('done');
+        announce('Session complete.');
+        clearSession();
+        return true;
+      }
+
+      state.remainingMs = left;
+      state.endAt = Date.now() + left;
+      state.running = true;
+      renderTime();
+      updateToggle();
+      showScreen('timer');
+      startTicker();
+      requestWakeLock();
+      return true;
+    }
+
+    if (!Number.isFinite(savedRemaining) || savedRemaining <= 0) {
+      clearSession();
+      return false;
+    }
+
+    state.totalMs = totalMs;
+    state.remainingMs = Math.min(savedRemaining, totalMs);
+    state.endAt = 0;
+    state.running = false;
+    renderTime();
+    updateToggle();
+    showScreen('timer');
+    return true;
   }
 
   function clampOpacity(value) {
@@ -274,9 +379,15 @@
   /* ---------- Timer ---------- */
 
   function updateToggleLabel() {
-    if (els.toggle) {
-      els.toggle.textContent = state.running ? 'Pause' : 'Resume';
+    if (!els.toggle) return;
+
+    if (state.running) {
+      els.toggle.textContent = 'Pause';
+      return;
     }
+
+    els.toggle.textContent =
+      state.remainingMs >= state.totalMs ? 'Start' : 'Resume';
   }
 
   function createTimeCell(character) {
@@ -360,6 +471,8 @@
     showScreen('timer');
     startTicker();
     requestWakeLock();
+    announce('');
+    saveSession();
   }
 
   function pauseSession() {
@@ -377,6 +490,7 @@
     renderTime();
     updateToggle();
     syncTitle();
+    saveSession();
   }
 
   function resumeSession() {
@@ -394,6 +508,7 @@
     startTicker();
     tick();
     requestWakeLock();
+    saveSession();
   }
 
   function togglePause() {
@@ -408,16 +523,16 @@
   function resetTimer() {
     if (currentScreen !== 'timer' || state.totalMs <= 0) return;
 
-    ensureAudio();
+    stopTicker();
+    state.running = false;
     state.remainingMs = state.totalMs;
-    state.endAt = Date.now() + state.totalMs;
-    state.running = true;
+    state.endAt = 0;
 
+    releaseWakeLock();
     renderTime();
     updateToggle();
-    startTicker();
     syncTitle();
-    requestWakeLock();
+    saveSession();
   }
 
   function finishSession() {
@@ -429,6 +544,8 @@
     releaseWakeLock();
     playChime();
     recordStats(state.totalMs);
+    clearSession();
+    announce('Session complete.');
 
     renderTime();
     showScreen('done');
@@ -443,6 +560,8 @@
     state.remainingMs = 0;
     state.endAt = 0;
     releaseWakeLock();
+    clearSession();
+    announce('');
 
     els.input.value = String(clampMinutes(minutes));
     showScreen('setup');
@@ -692,7 +811,11 @@
   applyDigitOpacity(readDigitOpacity());
   renderStats();
   renderBreakOptions();
-  showScreen('setup');
+  updateToggleLabel();
+
+  if (!restoreSession()) {
+    showScreen('setup');
+  }
 
   if (
     'serviceWorker' in navigator &&

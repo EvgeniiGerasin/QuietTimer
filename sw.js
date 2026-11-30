@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'quiet-timer-v6';
+const CACHE_NAME = 'quiet-timer-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -42,21 +42,25 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    /* Network first, so a fresh deploy is visible on the next load. */
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(INDEX_URL).then((cached) => {
-          const network = fetch(request)
-            .then((response) => {
-              if (response.ok) {
-                cache.put(INDEX_URL, response.clone());
-              }
-              return response;
-            })
-            .catch(() => cached);
-
-          return cached || network;
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(INDEX_URL, copy))
+              .catch(() => {});
+          }
+          return response;
         })
-      )
+        .catch(() =>
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.match(INDEX_URL))
+            .then((cached) => cached || caches.match('./'))
+        )
     );
     return;
   }
