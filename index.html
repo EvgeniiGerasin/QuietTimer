@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quiet Timer</title>
+  <meta name="description" content="A minimalist Pomodoro timer: black background, white digits, no accounts or network.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Quiet Timer">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <section id="screen-setup" class="screen" aria-label="Timer setup">
+      <form id="setup-form" class="setup" novalidate>
+        <label class="eyebrow" for="minutes">How many minutes?</label>
+        <input
+          id="minutes"
+          class="minutes"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="180"
+          step="1"
+          value="25"
+          aria-label="Minutes"
+          autocomplete="off"
+          enterkeyhint="go"
+        >
+        <div class="presets" role="group" aria-label="Duration presets">
+          <button type="button" class="btn preset" data-minutes="15">15</button>
+          <button type="button" class="btn preset" data-minutes="25">25</button>
+          <button type="button" class="btn preset" data-minutes="50">50</button>
+        </div>
+        <button type="submit" class="btn btn--primary start-btn">Start</button>
+      </form>
+
+      <div class="setup-meta">
+        <div class="opacity-control">
+          <label class="opacity-label" for="digit-opacity">Opacity</label>
+          <input
+            id="digit-opacity"
+            class="opacity-range"
+            type="range"
+            min="20"
+            max="100"
+            step="5"
+            value="100"
+            aria-label="Digit opacity"
+          >
+          <output class="opacity-value" id="digit-opacity-value" for="digit-opacity">100%</output>
+        </div>
+        <p class="hint">Space — pause · R — reset · Esc — back</p>
+        <p class="stats" id="stats" hidden></p>
+      </div>
+    </section>
+
+    <section id="screen-timer" class="screen" tabindex="-1" aria-label="Timer" hidden>
+      <div class="time" id="timer-display" role="timer" aria-live="off">25:00</div>
+      <div class="controls" role="group" aria-label="Timer controls">
+        <button type="button" class="btn btn--primary" id="toggle-btn">Pause</button>
+        <button type="button" class="btn" id="reset-btn">Reset</button>
+        <button type="button" class="btn" id="change-btn">Change time</button>
+      </div>
+    </section>
+
+    <section id="screen-done" class="screen" tabindex="-1" aria-label="Session complete" hidden>
+      <div class="done-summary">
+        <div class="time" aria-hidden="true">00:00</div>
+        <p class="done-label">Session complete</p>
+      </div>
+      <div class="break-picker" role="group" aria-label="Break duration">
+        <span class="break-label">Break</span>
+        <div class="presets">
+          <button type="button" class="btn preset break-option" data-break="5">5 min</button>
+          <button type="button" class="btn preset break-option" data-break="10">10 min</button>
+          <button type="button" class="btn preset break-option" data-break="15">15 min</button>
+        </div>
+      </div>
+
+      <div class="controls" role="group" aria-label="Actions">
+        <button type="button" class="btn btn--primary" id="again-btn">Another session</button>
+        <button type="button" class="btn" id="done-change-btn">Change time</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

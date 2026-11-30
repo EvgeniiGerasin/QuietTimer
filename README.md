@@ -1,0 +1,169 @@
+# Quiet Timer
+
+A minimalist Pomodoro timer built with plain HTML, CSS, and JavaScript. Black background, white digits, no accounts, analytics, backend, or external network requests.
+
+- **Stack:** vanilla JS (ES2020+), HTML, CSS. No frameworks, bundlers, npm dependencies, or CDNs.
+- **Running:** just open `index.html` — no build step.
+- **Hosting:** static hosting on Vercel Hobby (`Framework Preset: Other`, no build command).
+- **PWA:** manifest, service worker, and icons included (optional part implemented).
+
+## Screens and controls
+
+1. **Setup** — enter a duration of 1–180 minutes, 15/25/50 presets, adjust digit opacity, start.
+2. **Timer** — `MM:SS` countdown, pause/resume, reset, back to setup.
+3. **Done** — session complete, repeat the same duration, 5/10/15 minute break, change time.
+
+### Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `Enter` in the input | Start a session |
+| `Space` on the Timer screen | Pause / resume |
+| `R` / `r` on the Timer screen | Reset the timer |
+| `Esc` | Return to Setup |
+
+`Space` is not intercepted while focus is in the input or on the Setup screen.
+
+## Local development
+
+### Option 1: no server
+
+Open `index.html` by double-clicking it. The timer, sound, and localStorage work, but the service worker and PWA installation are disabled on `file://` (a browser limitation, not an app limitation).
+
+### Option 2: local HTTP server (to test the PWA)
+
+Any static server, for example Python's built-in one:
+
+```powershell
+python -m http.server 8000
+```
+
+Then open <http://localhost:8000>. The service worker and PWA installation require `https://` or `localhost`.
+
+## Deploying to Vercel
+
+The repository needs no build. The root contains `vercel.json` with headers only for `sw.js` and `manifest.webmanifest`.
+
+### Via the Vercel dashboard
+
+1. Push the project to GitHub (see below).
+2. In Vercel: **Add New → Project → Import Git Repository**.
+3. **Framework Preset:** `Other`.
+4. **Build Command:** leave empty.
+5. **Output Directory:** leave empty (project root).
+6. **Environment Variables:** none needed.
+7. Click **Deploy**.
+
+### Via Vercel CLI
+
+```powershell
+npm install -g vercel
+vercel login
+vercel --prod
+```
+
+The first run will ask you to confirm the project settings. No build command is needed.
+
+### Publishing to GitHub
+
+```powershell
+git init
+git add .
+git commit -m "Quiet timer: vanilla JS Pomodoro PWA"
+git branch -M main
+git remote add origin https://github.com/EvgeniiGerasin/QuietTimer.git
+git push -u origin main
+```
+
+After deployment the app is available at the assigned Vercel URL; the service worker and Wake Lock work only over HTTPS (Vercel provides HTTPS automatically).
+
+## Structure
+
+```text
+/
+├── index.html
+├── style.css
+├── app.js
+├── manifest.webmanifest
+├── sw.js
+├── vercel.json
+├── icons/
+│   ├── icon-32.png
+│   ├── icon-180.png
+│   ├── icon-192.png
+│   ├── icon-512.png
+│   └── icon-maskable-512.png
+└── README.md
+```
+
+## Timer logic
+
+- The countdown is not decremented by an interval: every 200 ms it computes `remaining = endAt - Date.now()`.
+- Pausing stores `remainingMs`; resuming recalculates `endAt = Date.now() + remainingMs`.
+- Reset restores the current session duration and resumes the countdown.
+- When returning to the tab (`visibilitychange → visible`), time is synced from `endAt`, so the timer does not "freeze" in the background.
+- Session state is intentionally **not persisted** across reloads.
+- While running, the tab title shows the remaining time, e.g. `24:59 · Quiet Timer`; after completion it returns to `Quiet Timer`.
+- Each character of the large timer is rendered in a fixed-width cell, so the digit `7` (which has a different width in Segoe UI Semibold) does not shift the block.
+
+## Sound
+
+Three sine tones `660 → 660 → 880 Hz`, ~220 ms each with 250 ms gaps, a 20 ms fade-in and a fade-out to `0.0001`. The `AudioContext` is created on the first session start (a user gesture) and reused. Web Audio errors are caught and never affect the timer.
+
+## Wake Lock
+
+The Screen Wake Lock API is used when available: requested on start/resume, released on pause, reset to Setup, and completion. When returning to a visible tab while running, the request is repeated. Without the API the app works without it.
+
+## localStorage
+
+| Key | Purpose |
+|---|---|
+| `quiet-timer:last-min` | Last duration started by the user |
+| `quiet-timer:last-break` | Last selected break duration (5/10/15 minutes) |
+| `quiet-timer:digit-opacity` | Last selected opacity of the large digits (20–100%) |
+| `quiet-timer:stats` | Optional counter of completed sessions and minutes today |
+
+All keys are local and never sent anywhere. If storage is unavailable (private mode, browser restrictions), the app keeps working.
+
+## Supported browsers
+
+- Chrome / Edge / Opera — current versions.
+- Firefox — current versions (PWA installation depends on the browser version).
+- Safari on macOS and iOS — 15+; home-screen installation and service worker are supported.
+- Mobile Chrome/Safari: layout verified at widths from 320 px and in landscape.
+
+Uses `clamp()`, `min()`, `dvh`, flex `gap`, Web Audio, localStorage, and service worker. Basic fallback height values are provided for older browsers, but only current versions are guaranteed to work.
+
+## Limitations
+
+- **Sound** may be blocked until the first interaction with the site. The context is created on the "Start" click, so sound is available after a session starts; if autoplay is disabled in browser settings it may not play — the timer keeps working.
+- **Wake Lock** is not supported by all browsers (Safari 16.4+, Chrome/Edge on Android/desktop, Firefox with limitations) and requires HTTPS and a visible tab. Without the API the screen may turn off according to system settings.
+- **Background tab:** browsers throttle timers; the countdown stays accurate thanks to `endAt`, but sound and the transition to Done may be delayed until the tab is focused again.
+- **System clock:** calculations rely on `Date.now()`. Changing the system time changes the timer.
+- **PWA offline:** the app opens offline after the first successful visit (the service worker caches the shell). The service worker updates in the background; a reload may be required after an update.
+- **`file://`:** service worker and PWA installation are unavailable; everything else works.
+- **Sessions are not restored** after closing/reloading the tab — this is intentional.
+- **The session counter** is optional, counted locally, and includes completed breaks.
+
+## Self-check
+
+Verified in Chromium (Playwright) and WebKit (the Safari engine) with no console errors:
+
+- start screen, autofocus and field selection, value 25 / last saved;
+- presets do not start the timer;
+- starting a 30-minute session, countdown, pause/resume via `Space`, reset via `R`, exit via `Esc`;
+- input normalization: empty → 25, `0` → 1, `300` → 180, decimal rounding;
+- completion: `00:00`, Done screen, `document.title` reset, three tones `660/660/880`, stats recorded;
+- Done buttons: repeat session, 5/10/15 minute break, change time;
+- digit opacity slider: live preview, 20–100%, persisted across reloads;
+- time sync on `visibilitychange`;
+- Wake Lock: request and release (via an API stub);
+- service worker active, offline reload works, manifest valid (Chrome CDP: 0 errors);
+- no scrolling or overflow at 320×568, 390×844, 844×390, 1280×720, 1440×900;
+- opening via `file://` without console errors.
+
+WebKit was separately checked for loading, autofocus, starting, pause/resume, reset, `Esc`, completion, and layout at 390×844. The headless WebKit build for Windows does not provide Web Audio, so sound was tested in Chromium; real Safari uses `webkitAudioContext`.
+
+## License
+
+MIT — see [LICENSE](LICENSE). No third-party libraries, fonts, or images are used; the icons were generated specifically for this project.
