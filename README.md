@@ -4,7 +4,7 @@ A minimalist Pomodoro timer built with plain HTML, CSS, and JavaScript. Black ba
 
 - **Stack:** vanilla JS (ES2020+), HTML, CSS. No frameworks, bundlers, npm dependencies, or CDNs.
 - **Running:** just open `index.html` — no build step.
-- **Hosting:** static hosting on Vercel Hobby (`Framework Preset: Other`, no build command).
+- **Hosting:** GitHub Pages (`https://evgeniigerasin.github.io/QuietTimer/`), deployed from `main` by GitHub Actions. No build step.
 - **PWA:** manifest, service worker, and icons included (optional part implemented).
 
 ## Screens and controls
@@ -40,29 +40,22 @@ python -m http.server 8000
 
 Then open <http://localhost:8000>. The service worker and PWA installation require `https://` or `localhost`.
 
-## Deploying to Vercel
+## Deploying to GitHub Pages
 
-The repository needs no build. The root contains `vercel.json` with headers only for `sw.js` and `manifest.webmanifest`.
+The repository needs no build: Page files live in the repository root. `.github/workflows/pages.yml` publishes the root on every push to `main` (and can be run manually via **Actions → Deploy to GitHub Pages → Run workflow**).
 
-### Via the Vercel dashboard
+### One-time setup
 
 1. Push the project to GitHub (see below).
-2. In Vercel: **Add New → Project → Import Git Repository**.
-3. **Framework Preset:** `Other`.
-4. **Build Command:** leave empty.
-5. **Output Directory:** leave empty (project root).
-6. **Environment Variables:** none needed.
-7. Click **Deploy**.
+2. In the repository: **Settings → Pages**.
+3. **Source:** `GitHub Actions` (not "Deploy from a branch" — the workflow uploads the artifact itself).
+4. Wait for the workflow run to finish; the site appears at `https://evgeniigerasin.github.io/QuietTimer/`.
 
-### Via Vercel CLI
+All paths in the app are relative (`./sw.js`, `icons/…`, manifest `start_url: "./"`), so the site works from a project subpath and the service worker scope becomes `/QuietTimer/`. The empty `.nojekyll` file disables Jekyll processing, and GitHub Pages serves `manifest.webmanifest` with the correct `application/manifest+json` type — no extra headers are needed.
 
-```powershell
-npm install -g vercel
-vercel login
-vercel --prod
-```
+### Alternative: publish from a branch
 
-The first run will ask you to confirm the project settings. No build command is needed.
+Without a workflow: **Settings → Pages → Source: `Deploy from a branch` → `main` / `/ (root)`**. Each push to `main` then redeploys automatically.
 
 ### Publishing to GitHub
 
@@ -75,7 +68,9 @@ git remote add origin https://github.com/EvgeniiGerasin/QuietTimer.git
 git push -u origin main
 ```
 
-After deployment the app is available at the assigned Vercel URL; the service worker and Wake Lock work only over HTTPS (Vercel provides HTTPS automatically).
+After deployment the app is available at `https://evgeniigerasin.github.io/QuietTimer/`; the service worker and Wake Lock work only over HTTPS (GitHub Pages provides HTTPS automatically).
+
+When changing cached assets, bump `CACHE_NAME` in `sw.js` (`quiet-timer-v9` → `v10`). GitHub Pages caches files on its CDN for up to 10 minutes, so a fresh deploy may take a few minutes to reach everyone.
 
 ## Structure
 
@@ -86,7 +81,10 @@ After deployment the app is available at the assigned Vercel URL; the service wo
 ├── app.js
 ├── manifest.webmanifest
 ├── sw.js
-├── vercel.json
+├── .nojekyll
+├── .github/
+│   └── workflows/
+│       └── pages.yml
 ├── icons/
 │   ├── icon-32.png
 │   ├── icon-180.png
@@ -160,6 +158,7 @@ Verified in Chromium (Playwright) and WebKit (the Safari engine) with no console
 - Done buttons: repeat session, 5/10/15 minute break, change time;
 - digit opacity slider: live preview, 20–100%, persisted across reloads;
 - keyboard hint hidden on touch devices;
+- attribution footer (`Evgenii Gerasin · GitHub · Source`) sits at the bottom on every screen, its links open in a new tab, and it causes no overflow at 320×568 or 1440×900;
 - time sync on `visibilitychange`;
 - Wake Lock: request and release (via an API stub);
 - service worker active, offline reload works, navigation is network-first, manifest valid (Chrome CDP: 0 errors);
