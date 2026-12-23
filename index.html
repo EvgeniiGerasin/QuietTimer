@@ -72,6 +72,20 @@
       </form>
 
       <div class="setup-meta">
+        <div class="time-control">
+          <label class="time-label" for="time-range">Time</label>
+          <input
+            id="time-range"
+            class="time-range"
+            type="range"
+            min="1"
+            max="180"
+            step="1"
+            value="25"
+            aria-label="Time in minutes"
+          >
+          <output class="time-value" id="time-value" for="time-range">25 min</output>
+        </div>
         <div class="opacity-control">
           <label class="opacity-label" for="digit-opacity">Opacity</label>
           <input

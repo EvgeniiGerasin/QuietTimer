@@ -23,6 +23,8 @@
     done: document.getElementById('screen-done'),
     form: document.getElementById('setup-form'),
     input: document.getElementById('minutes'),
+    timeRange: document.getElementById('time-range'),
+    timeValue: document.getElementById('time-value'),
     opacity: document.getElementById('digit-opacity'),
     opacityValue: document.getElementById('digit-opacity-value'),
     stats: document.getElementById('stats'),
@@ -121,6 +123,23 @@
 
   function saveLastMinutes(minutes) {
     storageSet(LAST_MIN_KEY, String(minutes));
+  }
+
+  function renderTimeSlider(minutes) {
+    const safeMinutes = clampMinutes(minutes);
+
+    if (els.timeRange) {
+      els.timeRange.value = String(safeMinutes);
+      els.timeRange.setAttribute(
+        'aria-valuetext',
+        `${safeMinutes} ${plural(safeMinutes, 'minute', 'minutes')}`
+      );
+    }
+    if (els.timeValue) {
+      els.timeValue.textContent = `${safeMinutes} min`;
+    }
+
+    return safeMinutes;
   }
 
   function readLastBreak() {
@@ -563,7 +582,9 @@
     clearSession();
     announce('');
 
-    els.input.value = String(clampMinutes(minutes));
+    const safeMinutes = clampMinutes(minutes);
+    els.input.value = String(safeMinutes);
+    renderTimeSlider(safeMinutes);
     showScreen('setup');
   }
 
@@ -574,6 +595,7 @@
       raw === '' || !Number.isFinite(number) ? DEFAULT_MIN : clampMinutes(number);
 
     els.input.value = String(minutes);
+    renderTimeSlider(minutes);
     return minutes;
   }
 
@@ -698,9 +720,27 @@
     }
   });
 
+  els.input.addEventListener('input', () => {
+    const raw = els.input.value.trim();
+    if (raw === '') return;
+
+    const number = Number(raw);
+    if (Number.isFinite(number)) {
+      renderTimeSlider(number);
+    }
+  });
+
+  if (els.timeRange) {
+    els.timeRange.addEventListener('input', () => {
+      const minutes = renderTimeSlider(els.timeRange.value);
+      els.input.value = String(minutes);
+    });
+  }
+
   for (const button of document.querySelectorAll('[data-minutes]')) {
     button.addEventListener('click', () => {
       els.input.value = button.dataset.minutes || String(DEFAULT_MIN);
+      renderTimeSlider(els.input.value);
     });
   }
 
@@ -807,7 +847,9 @@
 
   /* ---------- Initialization ---------- */
 
-  els.input.value = String(readLastMinutes());
+  const initialMinutes = readLastMinutes();
+  els.input.value = String(initialMinutes);
+  renderTimeSlider(initialMinutes);
   applyDigitOpacity(readDigitOpacity());
   renderStats();
   renderBreakOptions();
