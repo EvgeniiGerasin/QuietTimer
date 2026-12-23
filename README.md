@@ -9,7 +9,7 @@ A minimalist Pomodoro timer built with plain HTML, CSS, and JavaScript. Black ba
 
 ## Screens and controls
 
-1. **Setup** — enter a duration of 1–180 minutes, 15/25/50 presets, adjust digit opacity, start.
+1. **Setup** - enter a duration of 1-180 minutes, one-tap presets in two rows (`1/2/3/5` and `15/25/50`), adjust digit opacity, start.
 2. **Timer** — `MM:SS` countdown, pause/resume, reset, back to setup.
 3. **Done** — session complete, repeat the same duration, 5/10/15 minute break, change time.
 
@@ -70,7 +70,7 @@ git push -u origin main
 
 After deployment the app is available at `https://evgeniigerasin.github.io/QuietTimer/`; the service worker and Wake Lock work only over HTTPS (GitHub Pages provides HTTPS automatically).
 
-When changing cached assets, bump `CACHE_NAME` in `sw.js` (`quiet-timer-v9` → `v10`). GitHub Pages caches files on its CDN for up to 10 minutes, so a fresh deploy may take a few minutes to reach everyone.
+When changing cached assets, bump `CACHE_NAME` in `sw.js` (`quiet-timer-v10` → `v11`). GitHub Pages caches files on its CDN for up to 10 minutes, so a fresh deploy may take a few minutes to reach everyone.
 
 ## Structure
 
@@ -149,7 +149,8 @@ Uses `clamp()`, `min()`, `dvh`, flex `gap`, Web Audio, localStorage, and service
 Verified in Chromium (Playwright) and WebKit (the Safari engine) with no console errors:
 
 - start screen, autofocus and field selection, value 25 / last saved;
-- presets do not start the timer;
+- presets 1/2/3/5 and 15/25/50 are shown in two rows and do not start the timer;
+- release version `vYYYY.M.D` is displayed under the credits;
 - starting a 30-minute session, countdown, pause/resume via `Space`, reset via `R` (pauses at the full duration), exit via `Esc`;
 - reset leaves the timer paused at full duration with the toggle reading `Start`;
 - reload during a running session restores the countdown; reload after the deadline shows Done once and records the session;
