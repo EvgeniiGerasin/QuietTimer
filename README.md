@@ -9,7 +9,7 @@ A minimalist Pomodoro timer built with plain HTML, CSS, and JavaScript. Black ba
 
 ## Screens and controls
 
-1. **Setup** - enter a duration of 1-180 minutes, use the 1-minute-step time slider or one-tap presets in two rows (`1/2/3/5` and `15/25/50`), adjust digit opacity, start.
+1. **Setup** - enter a duration of 1-180 minutes, one-tap presets in two rows (`1/2/3/5` and `15/25/50`), adjust digit opacity, start.
 2. **Timer** — `MM:SS` countdown, pause/resume, reset, back to setup.
 3. **Done** — session complete, repeat the same duration, 5/10/15 minute break, change time.
 
@@ -70,7 +70,7 @@ git push -u origin main
 
 After deployment the app is available at `https://evgeniigerasin.github.io/QuietTimer/`; the service worker and Wake Lock work only over HTTPS (GitHub Pages provides HTTPS automatically).
 
-When changing cached assets, bump `CACHE_NAME` in `sw.js` (`quiet-timer-v11` → `v12`). GitHub Pages caches files on its CDN for up to 10 minutes, so a fresh deploy may take a few minutes to reach everyone.
+When changing cached assets, bump `CACHE_NAME` in `sw.js` (`quiet-timer-v10` → `v11`). GitHub Pages caches files on its CDN for up to 10 minutes, so a fresh deploy may take a few minutes to reach everyone.
 
 ## Structure
 
@@ -157,8 +157,7 @@ Verified in Chromium (Playwright) and WebKit (the Safari engine) with no console
 - input normalization: empty → 25, `0` → 1, `300` → 180, decimal rounding;
 - completion: `00:00`, Done screen, `document.title` reset, three tones `660/660/880`, stats recorded;
 - Done buttons: repeat session, 5/10/15 minute break, change time;
-- time slider: 1-180 minutes in 1-minute steps, stays in sync with the number field and presets, and does not start the timer;
-- digit opacity slider: live preview, 20-100%, persisted across reloads;
+- digit opacity slider: live preview, 20–100%, persisted across reloads;
 - keyboard hint hidden on touch devices;
 - attribution footer (`Evgenii Gerasin · GitHub · Source`) sits at the bottom on every screen, its links open in a new tab, and it causes no overflow at 320×568 or 1440×900;
 - time sync on `visibilitychange`;

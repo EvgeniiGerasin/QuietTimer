@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'quiet-timer-v11';
+const CACHE_NAME = 'quiet-timer-v10';
 const ASSETS = [
   './',
   './index.html',

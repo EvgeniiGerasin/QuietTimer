@@ -273,8 +273,7 @@ body {
   letter-spacing: 0.04em;
 }
 
-.opacity-control,
-.time-control {
+.opacity-control {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -282,35 +281,25 @@ body {
 }
 
 .opacity-label,
-.opacity-value,
-.time-label,
-.time-value {
+.opacity-value {
   color: var(--muted);
   font-size: clamp(0.72rem, 2.6vw, 0.8rem);
 }
 
-.opacity-label,
-.time-label {
+.opacity-label {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-.opacity-value,
-.time-value {
+.opacity-value {
   min-width: 3.2ch;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   text-align: right;
-  white-space: nowrap;
 }
 
-.time-value {
-  min-width: 7ch;
-}
-
-.opacity-range,
-.time-range {
+.opacity-range {
   flex: 1;
   min-width: 0;
   height: 1.5rem;
@@ -321,15 +310,13 @@ body {
   appearance: none;
 }
 
-.opacity-range::-webkit-slider-runnable-track,
-.time-range::-webkit-slider-runnable-track {
+.opacity-range::-webkit-slider-runnable-track {
   height: 2px;
   border-radius: var(--radius-pill);
   background: var(--line);
 }
 
-.opacity-range::-webkit-slider-thumb,
-.time-range::-webkit-slider-thumb {
+.opacity-range::-webkit-slider-thumb {
   width: 0.9rem;
   height: 0.9rem;
   margin-top: -0.4rem;
@@ -340,15 +327,13 @@ body {
   appearance: none;
 }
 
-.opacity-range::-moz-range-track,
-.time-range::-moz-range-track {
+.opacity-range::-moz-range-track {
   height: 2px;
   border-radius: var(--radius-pill);
   background: var(--line);
 }
 
-.opacity-range::-moz-range-thumb,
-.time-range::-moz-range-thumb {
+.opacity-range::-moz-range-thumb {
   width: 0.9rem;
   height: 0.9rem;
   border: 0;
@@ -356,8 +341,7 @@ body {
   background: var(--fg);
 }
 
-.opacity-range:focus-visible,
-.time-range:focus-visible {
+.opacity-range:focus-visible {
   border-radius: var(--radius-pill);
   outline: 2px solid var(--fg);
   outline-offset: 2px;
@@ -545,21 +529,6 @@ body {
 
   .time {
     font-size: min(30vw, 34vh);
-  }
-}
-
-@media (max-height: 560px) and (min-width: 30rem) {
-  .setup-meta {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    column-gap: 1rem;
-    row-gap: 0.15rem;
-  }
-
-  .opacity-control,
-  .time-control {
-    width: min(15rem, 42vw);
   }
 }
 
